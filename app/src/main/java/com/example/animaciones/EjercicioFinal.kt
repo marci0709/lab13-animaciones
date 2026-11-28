@@ -43,6 +43,9 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.clickable
 
 private enum class FaseJuego { Inicio, Jugando, Fin }
 
@@ -117,8 +120,18 @@ fun EjercicioFinal(onVolver: () -> Unit) {
                     onVolver = onVolver
                 )
 
-                FaseJuego.Jugando -> PantallaJugando(puntaje = puntaje, tiempo = tiempo, animales = animales)
-
+                FaseJuego.Jugando -> PantallaJugando(
+                    puntaje = puntaje,
+                    tiempo = tiempo,
+                    animales = animales,
+                    onTocar = { indice ->
+                        val aparicion = animales[indice]
+                        if (aparicion != null) {
+                            puntaje += aparicion.animal.puntos
+                            animales[indice] = null
+                        }
+                    }
+                )
                 FaseJuego.Fin -> PantallaFin(
                     puntaje = puntaje,
                     onReintentar = {
@@ -155,20 +168,43 @@ private fun PantallaInicio(onJugar: () -> Unit, onVolver: () -> Unit) {
 }
 
 @Composable
-private fun PantallaJugando(puntaje: Int, tiempo: Int, animales: List<Aparicion?>) {
+private fun PantallaJugando(
+    puntaje: Int,
+    tiempo: Int,
+    animales: List<Aparicion?>,
+    onTocar: (Int) -> Unit
+) {
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("🐥 Puntos: $puntaje", style = MaterialTheme.typography.titleLarge)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("🐥 Puntos: ", style = MaterialTheme.typography.titleLarge)
+                AnimatedContent(
+                    targetState = puntaje,
+                    transitionSpec = {
+                        if (targetState > initialState) {
+                            (slideInVertically { altura -> altura } + fadeIn()) togetherWith
+                                    (slideOutVertically { altura -> -altura } + fadeOut())
+                        } else {
+                            (slideInVertically { altura -> -altura } + fadeIn()) togetherWith
+                                    (slideOutVertically { altura -> altura } + fadeOut())
+                        }
+                    },
+                    label = "puntaje"
+                ) { valor ->
+                    Text("$valor", style = MaterialTheme.typography.titleLarge)
+                }
+            }
             Text("⏱ $tiempo s", style = MaterialTheme.typography.titleLarge)
         }
         Spacer(modifier = Modifier.height(32.dp))
-        Tablero(animales = animales)
+        Tablero(animales = animales, onTocar = onTocar)
     }
 }
 
@@ -189,7 +225,7 @@ private fun PantallaFin(puntaje: Int, onReintentar: () -> Unit, onVolver: () -> 
 }
 
 @Composable
-private fun Tablero(animales: List<Aparicion?>) {
+private fun Tablero(animales: List<Aparicion?>, onTocar: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         for (fila in 0 until 3) {
             Row(
@@ -197,8 +233,10 @@ private fun Tablero(animales: List<Aparicion?>) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 for (columna in 0 until 3) {
+                    val indice = fila * 3 + columna
                     Madriguera(
-                        aparicion = animales[fila * 3 + columna],
+                        aparicion = animales[indice],
+                        onTocar = { onTocar(indice) },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -208,7 +246,11 @@ private fun Tablero(animales: List<Aparicion?>) {
 }
 
 @Composable
-private fun Madriguera(aparicion: Aparicion?, modifier: Modifier = Modifier) {
+private fun Madriguera(
+    aparicion: Aparicion?,
+    onTocar: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     // Recordamos el último emoji para que se vea durante la animación de salida
     var ultimoEmoji by remember { mutableStateOf("🐥") }
     if (aparicion != null) ultimoEmoji = aparicion.animal.emoji
@@ -217,7 +259,8 @@ private fun Madriguera(aparicion: Aparicion?, modifier: Modifier = Modifier) {
         modifier = modifier
             .aspectRatio(1f)
             .clip(CircleShape)
-            .background(Color(0xFF8D6E63)),
+            .background(Color(0xFF8D6E63))
+            .clickable(enabled = aparicion != null) { onTocar() },
         contentAlignment = Alignment.Center
     ) {
         AnimatedVisibility(
