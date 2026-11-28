@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,6 +41,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 private enum class FaseJuego { Inicio, Jugando, Fin }
 
@@ -58,6 +61,9 @@ fun EjercicioFinal(onVolver: () -> Unit) {
     var fase by rememberSaveable { mutableStateOf(FaseJuego.Inicio) }
     var puntaje by rememberSaveable { mutableIntStateOf(0) }
     var tiempo by rememberSaveable { mutableIntStateOf(DURACION_PARTIDA) }
+    val animales = remember {
+        mutableStateListOf<Aparicion?>().apply { repeat(9) { add(null) } }
+    }
 
     // Cuenta regresiva: se reinicia cada vez que cambia la fase
     LaunchedEffect(fase) {
@@ -67,6 +73,28 @@ fun EjercicioFinal(onVolver: () -> Unit) {
                 tiempo--
             }
             fase = FaseJuego.Fin
+        }
+    }
+    // Hace aparecer un animalito cada 0.8 s en una madriguera libre
+    LaunchedEffect(fase) {
+        if (fase == FaseJuego.Jugando) {
+            for (i in animales.indices) animales[i] = null
+            var contador = 0
+            while (true) {
+                delay(800)
+                val libres = animales.indices.filter { animales[it] == null }
+                if (libres.isNotEmpty()) {
+                    val hueco = libres.random()
+                    val animal = if (Random.nextInt(100) < 70) Animal.Pollito else Animal.Conejito
+                    contador++
+                    val aparicion = Aparicion(contador, animal)
+                    animales[hueco] = aparicion
+                    launch {
+                        delay(1300)
+                        if (animales[hueco]?.id == aparicion.id) animales[hueco] = null
+                    }
+                }
+            }
         }
     }
 
@@ -89,7 +117,7 @@ fun EjercicioFinal(onVolver: () -> Unit) {
                     onVolver = onVolver
                 )
 
-                FaseJuego.Jugando -> PantallaJugando(puntaje = puntaje, tiempo = tiempo)
+                FaseJuego.Jugando -> PantallaJugando(puntaje = puntaje, tiempo = tiempo, animales = animales)
 
                 FaseJuego.Fin -> PantallaFin(
                     puntaje = puntaje,
@@ -127,7 +155,7 @@ private fun PantallaInicio(onJugar: () -> Unit, onVolver: () -> Unit) {
 }
 
 @Composable
-private fun PantallaJugando(puntaje: Int, tiempo: Int) {
+private fun PantallaJugando(puntaje: Int, tiempo: Int, animales: List<Aparicion?>) {
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -139,8 +167,8 @@ private fun PantallaJugando(puntaje: Int, tiempo: Int) {
             Text("🐥 Puntos: $puntaje", style = MaterialTheme.typography.titleLarge)
             Text("⏱ $tiempo s", style = MaterialTheme.typography.titleLarge)
         }
-        Spacer(modifier = Modifier.height(24.dp))
-        Text("Aquí irá el tablero de madrigueras")
+        Spacer(modifier = Modifier.height(32.dp))
+        Tablero(animales = animales)
     }
 }
 
