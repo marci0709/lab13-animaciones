@@ -1,19 +1,25 @@
 package com.example.animaciones
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,17 +29,29 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
 private enum class FaseJuego { Inicio, Jugando, Fin }
 
 private const val DURACION_PARTIDA = 30
+
+private enum class Animal(val emoji: String, val puntos: Int) {
+    Pollito("🐥", 1),
+    Conejito("🐰", -2)
+}
+
+// El id sirve para saber si el animalito de una madriguera sigue siendo el mismo
+private data class Aparicion(val id: Int, val animal: Animal)
 
 @Composable
 fun EjercicioFinal(onVolver: () -> Unit) {
@@ -139,5 +157,47 @@ private fun PantallaFin(puntaje: Int, onReintentar: () -> Unit, onVolver: () -> 
         Spacer(modifier = Modifier.height(24.dp))
         Button(onClick = onReintentar) { Text("Jugar de nuevo") }
         TextButton(onClick = onVolver) { Text("Volver") }
+    }
+}
+
+@Composable
+private fun Tablero(animales: List<Aparicion?>) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        for (fila in 0 until 3) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                for (columna in 0 until 3) {
+                    Madriguera(
+                        aparicion = animales[fila * 3 + columna],
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Madriguera(aparicion: Aparicion?, modifier: Modifier = Modifier) {
+    // Recordamos el último emoji para que se vea durante la animación de salida
+    var ultimoEmoji by remember { mutableStateOf("🐥") }
+    if (aparicion != null) ultimoEmoji = aparicion.animal.emoji
+
+    Box(
+        modifier = modifier
+            .aspectRatio(1f)
+            .clip(CircleShape)
+            .background(Color(0xFF8D6E63)),
+        contentAlignment = Alignment.Center
+    ) {
+        AnimatedVisibility(
+            visible = aparicion != null,
+            enter = scaleIn(animationSpec = tween(250)) + fadeIn(animationSpec = tween(250)),
+            exit = scaleOut(animationSpec = tween(200)) + fadeOut(animationSpec = tween(200))
+        ) {
+            Text(ultimoEmoji, fontSize = 44.sp)
+        }
     }
 }
