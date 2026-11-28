@@ -30,6 +30,7 @@ fun AnimacionesApp() {
         "menu" -> MenuPrincipal(onElegir = { pantalla = it })
         "Ejercicio 1: AnimatedVisibility" -> Ejercicio1(onVolver = { pantalla = "menu" })
         "Ejercicio 2: animateColorAsState" -> Ejercicio2(onVolver = { pantalla = "menu" })
+        "Ejercicio 3: Tamaño y posición" -> Ejercicio3(onVolver = { pantalla = "menu" })
         else -> PantallaPendiente(nombre = pantalla, onVolver = { pantalla = "menu" })
     }
 }
