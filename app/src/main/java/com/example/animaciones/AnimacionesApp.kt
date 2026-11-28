@@ -32,6 +32,7 @@ fun AnimacionesApp() {
         "Ejercicio 2: animateColorAsState" -> Ejercicio2(onVolver = { pantalla = "menu" })
         "Ejercicio 3: Tamaño y posición" -> Ejercicio3(onVolver = { pantalla = "menu" })
         "Ejercicio 4: AnimatedContent" -> Ejercicio4(onVolver = { pantalla = "menu" })
+        "Ejercicio final: Videojuego" -> EjercicioFinal(onVolver = { pantalla = "menu" })
         else -> PantallaPendiente(nombre = pantalla, onVolver = { pantalla = "menu" })
     }
 }
