@@ -28,6 +28,7 @@ fun AnimacionesApp() {
 
     when (pantalla) {
         "menu" -> MenuPrincipal(onElegir = { pantalla = it })
+        "Ejercicio 1: AnimatedVisibility" -> Ejercicio1(onVolver = { pantalla = "menu" })
         else -> PantallaPendiente(nombre = pantalla, onVolver = { pantalla = "menu" })
     }
 }
