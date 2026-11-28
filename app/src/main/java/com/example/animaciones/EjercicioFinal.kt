@@ -46,6 +46,11 @@ import kotlin.random.Random
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.offset
 
 private enum class FaseJuego { Inicio, Jugando, Fin }
 
@@ -251,16 +256,44 @@ private fun Madriguera(
     onTocar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Recordamos el último emoji para que se vea durante la animación de salida
     var ultimoEmoji by remember { mutableStateOf("🐥") }
     if (aparicion != null) ultimoEmoji = aparicion.animal.emoji
+
+    // Brillo: verde si aciertas, rojo si fallas; después vuelve al color base
+    val colorBase = Color(0xFF8D6E63)
+    var brillo by remember { mutableStateOf<Color?>(null) }
+    val colorMadriguera by animateColorAsState(
+        targetValue = brillo ?: colorBase,
+        animationSpec = tween(durationMillis = 200),
+        label = "colorMadriguera"
+    )
+    LaunchedEffect(brillo) {
+        if (brillo != null) {
+            delay(250)
+            brillo = null
+        }
+    }
+
+    // Rebote: el animalito sube desde abajo con un resorte
+    val rebote by animateDpAsState(
+        targetValue = if (aparicion != null) 0.dp else 28.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "rebote"
+    )
 
     Box(
         modifier = modifier
             .aspectRatio(1f)
             .clip(CircleShape)
-            .background(Color(0xFF8D6E63))
-            .clickable(enabled = aparicion != null) { onTocar() },
+            .background(colorMadriguera)
+            .clickable(enabled = aparicion != null) {
+                val acierto = (aparicion?.animal?.puntos ?: 0) > 0
+                brillo = if (acierto) Color(0xFF4CAF50) else Color(0xFFE53935)
+                onTocar()
+            },
         contentAlignment = Alignment.Center
     ) {
         AnimatedVisibility(
@@ -268,7 +301,11 @@ private fun Madriguera(
             enter = scaleIn(animationSpec = tween(250)) + fadeIn(animationSpec = tween(250)),
             exit = scaleOut(animationSpec = tween(200)) + fadeOut(animationSpec = tween(200))
         ) {
-            Text(ultimoEmoji, fontSize = 44.sp)
+            Text(
+                text = ultimoEmoji,
+                fontSize = 44.sp,
+                modifier = Modifier.offset(y = rebote)
+            )
         }
     }
 }
